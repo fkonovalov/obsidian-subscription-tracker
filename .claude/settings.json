@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/update-currency-rates.sh\"",
+        "timeout": 5
+      }
+    ]
+  }
+}

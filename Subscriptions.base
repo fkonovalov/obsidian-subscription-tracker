@@ -1,0 +1,317 @@
+model:
+  version: 1
+  kind: Table
+  columns: []
+pluginVersion: 1.0.0
+summaries:
+  Unique: values.unique().length
+  Total: values.reduce(number(acc)+number(value), 0).toFixed(2)
+filters:
+  and:
+    - file.folder.endsWith('Subscriptions')
+    - file.ext == "md"
+    - file.basename != this.file.basename
+    - '!file.basename.endsWith("Template")'
+    - file.basename != "Subscriptions"
+formulas:
+  icon: if (favicon || icon || url, image(if(favicon, favicon, if(icon, icon, "https://www.google.com/s2/favicons?domain="+url))))
+  enabled: endDate>=now().date() || formula.isRenewing
+  cyclesStarted: |-
+    if(cycle.endsWith("d"),
+      (((if(endDate, endDate,today()))-startDate).days / number(cycle)).floor(),
+      if(cycle.endsWith("M"),
+        (((if(endDate, endDate,today()))-startDate).months / number(cycle)).floor(),
+        if(cycle.endsWith("y"),
+          (((if(endDate, endDate,today()))-startDate).years / number(cycle)).floor(),
+          ((if(endDate, endDate,today()))-startDate).days
+        )
+      )
+    )
+  cyclesNext: |-
+    if(cycle.endsWith("d"),
+      (((if(endDate, endDate,today()))-startDate).days / number(cycle)).ceil(),
+      if(cycle.endsWith("M"),
+        (((if(endDate, endDate,today()))-startDate).months / number(cycle)).ceil(),
+        if(cycle.endsWith("y"),
+          (((if(endDate, endDate,today()))-startDate).years / number(cycle)).ceil(),
+          ((if(endDate, endDate,today()))-startDate).days
+        )
+      )
+    )
+  cycleNextDuration: |-
+    if(cycle.endsWith("d"),
+      (formula.cyclesNext * number(cycle)).abs().ceil() + "d",
+      if(cycle.endsWith("M"),
+        (formula.cyclesNext * number(cycle)).abs().ceil() + "M",
+        if(cycle.endsWith("y"),
+          (formula.cyclesNext * number(cycle)).abs().ceil() + "y",
+          formula.cyclesNext + "d"
+        )
+      )
+    )
+  next-payment-date: |-
+    if(cycle == "lifetime", null,
+      if(startDate > now(), startDate,
+        if(endDate, endDate,
+          startDate + formula.cycleNextDuration
+        )
+      )
+    )
+  started: startDate.relative()
+  duration: if (endDate, endDate, now())-startDate
+  next-payment-duration: if (formula["next-payment-date"].date() == today(), "TODAY",date(formula["next-payment-date"]).relative())
+  isRenewing: endDate.isEmpty()
+  status: |-
+    if(cycle == "lifetime",
+      'lifetime',
+      if (startDate > now(),
+        "starts",
+        if (formula.isRenewing, "renews", if (endDate > now(), "ends", "ended"))
+      )+" "+formula["next-payment-duration"]
+    )
+  next-payment-days: |-
+    if(cycle == "lifetime", 0,
+      number((date(formula["next-payment-date"])-now()).days.toFixed(0))
+    )
+  cycleDays: |-
+    if(cycle == "lifetime", 'lifetime',
+      (date("1970-01-01")-formula.cycleDaysRounded-date("1970-01-01")).days.abs()
+    )
+  pricePerMonth: |-
+    if(cycle == "lifetime", (price / formula.duration.months).toFixed(2),
+      number(price/(formula.cycleDays)*31).toFixed(2)
+    )
+  priceInFuture: if(formula.willRenew && startDate < now(),formula.pricePerMonth,number(0).toFixed(2))
+  willRenew: |-
+    if(cycle == "lifetime", 'lifetime',
+      endDate == null || (endDate.relative() > now()+cycle)
+    )
+  totalCost: |-
+    if(cycle == "lifetime", price.toFixed(2),
+      if(startDate > now(),number(0).toFixed(2),((formula.cyclesStarted + 1) * number(price)).toFixed(2))
+    )
+  duration-precise: formula.duration.months.toFixed(2)
+  endDateOrForever: if (endDate, endDate, date('2099-01-01'))
+  cycleDaysRounded: duration(number(cycle).ceil().toString()+cycle.slice(-1))
+  durationSinceStart: (if(endDate, endDate,today()))-startDate
+  usdRate: |-
+    if(currency == "USD", 1,
+      link("CurrencyRates").asFile().properties[currency]
+    )
+  priceUSD: (price * formula.usdRate).toFixed(2)
+  pricePerMonthUSD: (number(formula.pricePerMonth) * formula.usdRate).toFixed(2)
+  pricePerYearUSD: |-
+    if(cycle.endsWith("y"),
+      (price / number(cycle) * formula.usdRate).toFixed(2),
+      (number(formula.pricePerMonth) * 12 * formula.usdRate).toFixed(2)
+    )
+  totalCostUSD: (number(formula.totalCost) * formula.usdRate).toFixed(2)
+properties:
+  file.name:
+    displayName: Product
+  formula.enabled:
+    displayName: active
+  formula.next-payment-date:
+    displayName: next-payment-date
+  formula.started:
+    displayName: started
+  formula.cycleDays:
+    displayName: cycleDays
+  formula.priceInFuture:
+    displayName: priceThisMonth
+  formula.priceUSD:
+    displayName: price $
+  formula.pricePerMonthUSD:
+    displayName: $/mo
+  formula.pricePerYearUSD:
+    displayName: $/yr
+  formula.totalCostUSD:
+    displayName: spent $
+views:
+  - type: table
+    name: Subscriptions
+    order:
+      - formula.icon
+      - file.name
+      - formula.status
+      - formula.next-payment-date
+      - cycle
+      - currency
+      - price
+      - formula.pricePerMonthUSD
+      - formula.pricePerYearUSD
+      - startDate
+      - endDate
+      - category
+      - notes
+    sort:
+      - property: formula.status
+        direction: DESC
+      - property: notes
+        direction: ASC
+      - property: formula.totalCostUSD
+        direction: DESC
+      - property: formula.pricePerMonthUSD
+        direction: DESC
+      - property: price
+        direction: DESC
+      - property: category
+        direction: DESC
+      - property: currency
+        direction: ASC
+      - property: formula.next-payment-date
+        direction: ASC
+      - property: cycle
+        direction: ASC
+      - property: file.name
+        direction: ASC
+    summaries:
+      formula.priceUSD: Total
+      formula.pricePerMonthUSD: Total
+      formula.pricePerYearUSD: Total
+      formula.totalCostUSD: Total
+    columnSize:
+      formula.icon: 40
+      file.name: 166
+      formula.status: 136
+      formula.next-payment-date: 140
+      note.cycle: 89
+      note.currency: 107
+      note.price: 95
+      formula.pricePerMonthUSD: 92
+      formula.pricePerYearUSD: 116
+      note.startDate: 110
+      note.endDate: 85
+      note.category: 122
+      note.notes: 250
+  - type: table
+    name: Subscriptions Active
+    filters:
+      and:
+        - formula.enabled == true
+    order:
+      - formula.icon
+      - file.name
+      - formula.status
+      - formula.next-payment-date
+      - cycle
+      - price
+      - currency
+      - formula.priceUSD
+      - formula.pricePerMonthUSD
+      - formula.totalCostUSD
+      - endDate
+      - category
+      - notes
+    sort:
+      - property: formula.next-payment-date
+        direction: ASC
+      - property: file.name
+        direction: ASC
+    columnSize:
+      formula.icon: 40
+      file.name: 170
+      formula.status: 130
+      formula.next-payment-date: 110
+      note.cycle: 50
+      note.price: 70
+      note.currency: 55
+      formula.priceUSD: 70
+      formula.pricePerMonthUSD: 70
+      formula.totalCostUSD: 75
+      note.endDate: 100
+      note.account: 150
+      note.category: 90
+      note.notes: 130
+  - type: table
+    name: Subscriptions Inactive
+    filters:
+      and:
+        - formula.enabled == false
+    order:
+      - formula.icon
+      - file.name
+      - endDate
+      - cycle
+      - price
+      - currency
+      - formula.priceUSD
+      - formula.totalCostUSD
+      - formula.duration
+      - category
+      - notes
+    sort:
+      - property: endDate
+        direction: DESC
+    columnSize:
+      formula.icon: 40
+      file.name: 170
+      note.endDate: 100
+      note.cycle: 50
+      note.price: 70
+      note.currency: 55
+      formula.priceUSD: 70
+      formula.totalCostUSD: 75
+      note.account: 150
+      note.category: 90
+      note.notes: 130
+  - type: calendar
+    name: Renewals
+    filters:
+      and:
+        - formula.enabled == true
+        - formula.isRenewing == true
+    startDate: formula.next-payment-date
+  - type: calendar
+    name: Ending
+    filters:
+      and:
+        - formula.isRenewing == false
+    startDate: formula.next-payment-date
+  - type: table
+    name: Subscriptions Soon
+    filters:
+      and:
+        - formula.enabled == true
+    order:
+      - formula.icon
+      - file.name
+      - formula.status
+      - formula.next-payment-date
+      - notes
+    sort:
+      - property: formula.next-payment-date
+        direction: ASC
+    limit: 4
+    columnSize:
+      formula.icon: 40
+      file.name: 180
+      formula.status: 140
+      formula.next-payment-date: 120
+      note.notes: 200
+  - type: list
+    name: Subscriptions Soon List
+    filters:
+      and:
+        - formula.enabled == true
+    order:
+      - formula.icon
+      - file.name
+      - formula.status
+      - notes
+      - formula.next-payment-date
+      - price
+    sort:
+      - property: formula.next-payment-date
+        direction: ASC
+    limit: 3
+    separator: " "
+    markers: number
+    nestedProperties: false
+    indentProperties: false
+  - type: calendar
+    name: Opened Calendar
+    order:
+      - file.name
+    startDate: note.startDate
+    endDate: formula.endDateOrForever
