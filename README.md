@@ -41,9 +41,9 @@ Rates can update automatically via a Claude Code hook — a Python script hits a
 
 ## Calendar view
 
-The best part. One look and you know what renews this week.
+One look and you know what renews this week.
 
-Built with the Bases Calendar view (built-in, no extra plugins).
+Built with [Bases Calendar](https://github.com/edrickleong/obsidian-calendar-bases), a community plugin that adds calendar views to Bases.
 
 ![Calendar view showing upcoming subscription renewals](Screenshots/obsidian-subscription-tracker_04.jpg)
 
@@ -52,6 +52,7 @@ Built with the Bases Calendar view (built-in, no extra plugins).
 ### Prerequisites
 
 - [Obsidian](https://obsidian.md) v1.8+ with [Bases](https://obsidian.md/blog/bases/) enabled
+- [Bases Calendar](https://github.com/edrickleong/obsidian-calendar-bases) plugin (for the calendar view)
 
 ### Setup
 
@@ -75,9 +76,7 @@ Built with the Bases Calendar view (built-in, no extra plugins).
 
 ### Auto-updating currency rates (optional)
 
-If you use [Claude Code](https://docs.anthropic.com/en/docs/claude-code), the `.claude/` folder includes a `SessionStart` hook that runs a Python script to fetch fresh rates from a free API. It runs in the background, doesn't block your session, and won't hit the API more than once per hour.
-
-No API keys needed.
+The `.claude/` folder includes a Python script + [Claude Code](https://docs.anthropic.com/en/docs/claude-code) scheduled task that fetches rates from a free API once a day. No API keys needed.
 
 ## File structure
 
