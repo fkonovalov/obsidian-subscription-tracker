@@ -2,7 +2,7 @@
 
 **Stop forgetting what you're paying for.**
 
-A subscription tracker built entirely inside [Obsidian](https://obsidian.md) using the [Bases](https://obsidian.md/blog/bases/) plugin. Each subscription is a note. Bases does the math. You see the full picture.
+A subscription tracker built entirely inside [Obsidian](https://obsidian.md) using the [Bases](https://help.obsidian.md/bases) plugin. Each subscription is a note. Bases does the math. You see the full picture.
 
 ![Table view — all subscriptions with auto-calculated costs](Screenshots/obsidian-subscription-tracker_01.jpg)
 
