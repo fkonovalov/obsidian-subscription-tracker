@@ -138,6 +138,7 @@ The `Subscriptions.base` file calculates everything automatically. Here's what e
 |---|---|
 | `next-payment-date` | Next renewal date based on start date + cycle |
 | `status` | "renews in X days" / "ends in X days" / "ended" / "lifetime" |
+| `nextPaymentDate` | The actual next renewal **date** — sort the table by this column (not by the `status` text, which only compares the visible number and can misorder items like "3 days" vs "2 months") so subscriptions are ordered by when they are really due |
 | `pricePerMonthUSD` | Monthly cost normalized to USD |
 | `pricePerYearUSD` | Annual cost normalized to USD |
 | `totalCostUSD` | Total amount paid since start date |
